@@ -1,0 +1,42 @@
+version: "3.9"
+
+# Production overrides — use: docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+
+services:
+  backend:
+    restart: always
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py collectstatic --noinput &&
+             gunicorn config.asgi:application -w 4 -k uvicorn.workers.UvicornWorker
+             --bind 0.0.0.0:8000
+             --access-logfile -
+             --error-logfile -
+             --timeout 120"
+    environment:
+      - DJANGO_SETTINGS_MODULE=config.settings.production
+
+  celery_worker:
+    restart: always
+    environment:
+      - DJANGO_SETTINGS_MODULE=config.settings.production
+
+  celery_beat:
+    restart: always
+    environment:
+      - DJANGO_SETTINGS_MODULE=config.settings.production
+
+  frontend:
+    restart: always
+    command: node server.js
+    environment:
+      - NODE_ENV=production
+
+  db:
+    restart: always
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/
+    # No exposed ports in production
+
+  nginx:
+    restart: always
